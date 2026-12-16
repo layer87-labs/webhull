@@ -124,7 +124,7 @@ jobs:
         with:
           name: coverage-report
           path: build/coverage/coverage.html
-          retention-days: 7
+          retention-days: 1
 
   # ── Helm lint ────────────────────────────────────────────────────────────────
   helm-lint:
