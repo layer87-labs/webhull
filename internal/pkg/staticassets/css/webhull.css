@@ -45,6 +45,8 @@
   z-index: 90;
   margin-top: var(--wh-nav);
   margin-bottom: calc(-1 * var(--wh-nav));
+  /* A site header can be a little taller than --nav-height. */
+  padding-top: 1.25rem;
 }
 
 /* Above: the notice scrolls away and the header then sticks to the top. */
