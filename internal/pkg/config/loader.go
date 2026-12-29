@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"time"
 
@@ -269,6 +270,31 @@ func extractDomain(rawURL string) string {
 	return host
 }
 
+// mergeOpeningHours overlays the settings the pages file declares, so the source
+// may come from the operational config and the notice texts from the pages file.
+// file and url together name the source and are replaced as a pair.
+func mergeOpeningHours(base *OpeningHoursConfig, over OpeningHoursConfig) {
+	if over.File != "" || over.URL != "" {
+		base.File, base.URL = over.File, over.URL
+	}
+	if over.Refresh != 0 {
+		base.Refresh = over.Refresh
+	}
+	if over.Timeout != 0 {
+		base.Timeout = over.Timeout
+	}
+	if over.StaleWhileError != 0 {
+		base.StaleWhileError = over.StaleWhileError
+	}
+	if !reflect.ValueOf(over.Notice).IsZero() {
+		base.Notice = over.Notice
+	}
+	base.Footer = base.Footer || over.Footer
+	if over.Schema != (HoursSchemaConfig{}) {
+		base.Schema = over.Schema
+	}
+}
+
 // mergePages overlays pages YAML data onto an existing SiteConfig.
 // Fields from the pages file overwrite zero-value fields in cfg.
 func mergePages(cfg *SiteConfig, data []byte) error {
@@ -304,9 +330,7 @@ func mergePages(cfg *SiteConfig, data []byte) error {
 	if overlay.Events.File != "" {
 		cfg.Events = overlay.Events
 	}
-	if overlay.OpeningHours.File != "" || overlay.OpeningHours.URL != "" {
-		cfg.OpeningHours = overlay.OpeningHours
-	}
+	mergeOpeningHours(&cfg.OpeningHours, overlay.OpeningHours)
 	if len(overlay.Booking.Offers) > 0 {
 		cfg.Booking.Offers = overlay.Booking.Offers
 	}

@@ -94,7 +94,7 @@ func TestClosureNoticeFromURL(t *testing.T) {
 			t.Errorf("%s: status %d, want %d", path, rec.Code, status)
 		}
 		for _, want := range []string{
-			`<section class="wh-notice wh-notice--below" aria-label="Hinweis zu Schließzeiten" data-notice-key="2026-05-18/2026-05-19">`,
+			`<section class="wh-notice wh-notice--below" aria-label="Hinweis zu Schließzeiten" data-notice-key="2026-05-18/2026-05-19/upcoming">`,
 			`<p class="wh-notice-text">Wir schließen vom 18. Mai 2026 bis 19. Mai 2026 (&lt;Audit&gt; &amp; &#34;more&#34;).</p>`,
 			`<button type="button" class="wh-notice-close" aria-label="Hinweis ausblenden" hidden>`,
 			`<script src="/static/js/notice.js?v=`,
@@ -106,6 +106,27 @@ func TestClosureNoticeFromURL(t *testing.T) {
 	}
 	if n := requests.Load(); n != 1 {
 		t.Errorf("%d requests to the source, want 1", n)
+	}
+}
+
+func TestDismissKeyChangesWhenTheClosureStarts(t *testing.T) {
+	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(noticeDoc))
+	}))
+	defer source.Close()
+	srv, err := noticeServer(t, `{url: "`+source.URL+`", notice: {enabled: true, dismissible: true}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for at, want := range map[string]string{
+		"2026-05-17T12:00:00Z": `data-notice-key="2026-05-18/2026-05-19/upcoming"`,
+		"2026-05-18T12:00:00Z": `data-notice-key="2026-05-18/2026-05-19/active"`,
+	} {
+		now, _ := time.Parse(time.RFC3339, at)
+		srv.now = func() time.Time { return now }
+		if body := get(t, srv, "/start").Body.String(); !strings.Contains(body, want) {
+			t.Errorf("%s: page misses %s", at, want)
+		}
 	}
 }
 

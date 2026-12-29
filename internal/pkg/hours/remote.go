@@ -179,12 +179,12 @@ func (r *Remote) fetch(ctx context.Context, timeout time.Duration) (*Schedule, e
 	return parse(data, r.zone)
 }
 
-// redact removes user info, query and fragment from a URL for logging.
+// redact keeps scheme and host of a URL for logging; credentials can be in
+// any other part, the path included.
 func redact(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil {
 		return ""
 	}
-	u.User, u.RawQuery, u.Fragment = nil, "", ""
-	return u.String()
+	return u.Scheme + "://" + u.Host
 }

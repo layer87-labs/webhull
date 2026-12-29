@@ -48,6 +48,10 @@ server starts and serves its pages as usual and logs one warning per outage.
 
 Setting both `file` and `url` is a startup error.
 
+With a split configuration the keys of `openingHours` are merged: for example `url` in the
+operational config and `notice` in `pages.yaml`. Where both files set a key, `pages.yaml`
+wins; `notice` and `schema` are taken as a whole.
+
 ## Closure notice
 
 A notice on every page that uses the site layout (including the 404, legal and contact
@@ -80,7 +84,8 @@ openingHours:
 - `{from}`, `{to}` and `{reason}` are replaced. For a one-day period `{from}` and `{to}`
   are the same date (the built-in texts have their own wording). An empty reason also
   removes the brackets or the separator around `{reason}`.
-- A dismissal ends with its period: the next closing period shows again. Without
+- A dismissal covers one period in one state: the notice shows again when the announced
+  closure starts, and for the next closing period. Without
   JavaScript the notice has no close button.
 - With `position: above` the notice scrolls away and the header then sticks to the top;
   this overrides a `position` set on `.nav`. Style it with `.wh-notice`.

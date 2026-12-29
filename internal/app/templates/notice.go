@@ -13,7 +13,8 @@ import (
 // NoticeData is the rendered closure notice.
 type NoticeData struct {
 	Label, Text, DismissLabel string
-	// Key identifies the closing period, so a dismissal ends with it.
+	// Key identifies the closing period and whether it has started, so a
+	// dismissed announcement does not hide the running closure.
 	Key                string
 	Above, Dismissible bool
 }
@@ -41,11 +42,15 @@ func NewNotice(cfg config.HoursNoticeConfig, ui config.HoursUI, n hours.Notice, 
 		}
 		return r.dayMonth(t) + " " + strconv.Itoa(t.Year())
 	}
+	phase := "upcoming"
+	if n.Active {
+		phase = "active"
+	}
 	return &NoticeData{
 		Label:        pick(ui.NoticeLabel, "Hinweis zu Schließzeiten", "Closure notice", builtIn),
 		DismissLabel: pick(ui.NoticeDismiss, "Hinweis ausblenden", "Dismiss notice", builtIn),
 		Text:         fillNotice(tmpl, date(n.From), date(n.To), n.Reason),
-		Key:          n.From + "/" + n.To,
+		Key:          n.From + "/" + n.To + "/" + phase,
 		Above:        cfg.Position == config.NoticeAbove,
 		Dismissible:  cfg.Dismissible,
 	}

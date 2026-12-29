@@ -47,7 +47,7 @@ func TestRemoteKeepsLastGoodUntilStale(t *testing.T) {
 	src := &stub{status: http.StatusOK, body: remoteDoc}
 	srv := httptest.NewServer(src)
 	defer srv.Close()
-	r, logs, now := newTestRemote(t, srv.URL+"/hours?token=secret")
+	r, logs, now := newTestRemote(t, strings.Replace(srv.URL, "http://", "http://user:pw@", 1)+"/feed/secret?token=secret")
 	r.Start()
 	defer r.Stop()
 
@@ -69,7 +69,7 @@ func TestRemoteKeepsLastGoodUntilStale(t *testing.T) {
 	if len(warnings) != 1 {
 		t.Fatalf("%d warnings for one outage, want 1", len(warnings))
 	}
-	if got := warnings[0].ContextMap()["url"]; got != srv.URL+"/hours" {
+	if got := warnings[0].ContextMap()["url"]; got != srv.URL {
 		t.Errorf("logged url %v", got)
 	}
 	src.set(http.StatusOK, remoteDoc)
