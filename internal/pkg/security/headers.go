@@ -26,6 +26,12 @@ type SecurityHeadersConfig struct {
 	// plugin's CDN host for externally-sourced images.
 	ExtraImgSrc []string
 
+	// FrameSrc, ExtraScriptSrc and ExtraConnectSrc list origins of configured
+	// booking embeds. Without FrameSrc the policy stays frame-src 'none'.
+	FrameSrc        []string
+	ExtraScriptSrc  []string
+	ExtraConnectSrc []string
+
 	// CSPReportURI, when non-empty, appends `report-uri <value>` to every
 	// policy. Without it the policy is enforced silently and nobody learns
 	// what it blocks — which is the interesting half: every violation is
@@ -112,6 +118,17 @@ func buildCSP(cfg SecurityHeadersConfig) string {
 		scriptSrc += " " + cfg.ErrorTrackingSDKOrigin
 	}
 
+	for _, o := range cfg.ExtraScriptSrc {
+		scriptSrc += " " + o
+	}
+	for _, o := range cfg.ExtraConnectSrc {
+		connectSrc += " " + o
+	}
+	frameSrc := "'none'"
+	if len(cfg.FrameSrc) > 0 {
+		frameSrc = strings.Join(cfg.FrameSrc, " ")
+	}
+
 	imgSrc := "'self' data:"
 	for _, host := range cfg.ExtraImgSrc {
 		imgSrc += " " + host
@@ -124,7 +141,7 @@ func buildCSP(cfg SecurityHeadersConfig) string {
 		"img-src " + imgSrc,
 		"font-src 'self'",
 		"connect-src " + connectSrc,
-		"frame-src 'none'",
+		"frame-src " + frameSrc,
 		"object-src 'none'",
 		"base-uri 'self'",
 		"form-action 'self'",

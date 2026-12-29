@@ -71,6 +71,18 @@ type PageData struct {
 	// plugin can supply a key without mutating the shared, concurrently-read
 	// *pages.Page — see Content()/HasContent() below.
 	PluginContent map[string]string
+
+	// Block renders a native feature marker (events, hours, booking); nil
+	// when no feature is configured. See Expand.
+	Block func(feature, name string) (string, bool)
+
+	// Scripts returns web component scripts required by the rendered blocks.
+	// It is read after the page body has been rendered.
+	Scripts func() []Script
+
+	// FooterHours is the opening hours heading and markup for the footer.
+	FooterHoursTitle string
+	FooterHours      string
 }
 
 // SiteData holds global site identity for template rendering.
@@ -191,10 +203,10 @@ func (pd *PageData) Content(key string) string {
 	if raw == "" || !strings.Contains(raw, "<!--") {
 		return raw
 	}
-	return pluginMarkerPattern.ReplaceAllStringFunc(raw, func(m string) string {
+	return pd.Expand(pluginMarkerPattern.ReplaceAllStringFunc(raw, func(m string) string {
 		sub := pluginMarkerPattern.FindStringSubmatch(m)
 		return pd.PluginContent[sub[1]]
-	})
+	}))
 }
 
 // HasContent checks if a content key exists and has a non-empty value,

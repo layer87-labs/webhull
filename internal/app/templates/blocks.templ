@@ -1,0 +1,237 @@
+package templates
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/layer87-labs/webhull/internal/pkg/events"
+	"github.com/layer87-labs/webhull/internal/pkg/hours"
+)
+
+templ nextEvent(r *BlockRenderer, upcoming []events.Event) {
+	<aside class="wh-next-event" aria-label={ r.eventTexts().Next }>
+		<p class="wh-eyebrow">{ r.eventTexts().Next }</p>
+		if len(upcoming) == 0 {
+			<p>{ r.eventTexts().None }</p>
+		} else {
+			<p class="wh-next-title">
+				<a href={ templ.SafeURL(r.EventsURL + "#" + upcoming[0].Anchor) }>{ r.text(upcoming[0].Title) }</a>
+			</p>
+			<p><time datetime={ eventDateTime(upcoming[0]) }>{ r.eventWhen(upcoming[0]) }</time></p>
+			if shortPlace(upcoming[0].Location) != "" {
+				<p>{ shortPlace(upcoming[0].Location) }</p>
+			}
+		}
+	</aside>
+}
+
+templ eventOverview(r *BlockRenderer, upcoming, past []events.Event) {
+	<div class="wh-events-overview">
+		<h2>{ r.eventTexts().Upcoming }</h2>
+		@eventList(r, upcoming, false)
+		<p><a href={ templ.SafeURL(r.feedURL()) }>{ r.eventTexts().Subscribe }</a></p>
+		if len(past) > 0 {
+			<h2>{ r.eventTexts().Past }</h2>
+			@eventList(r, past, true)
+		}
+	</div>
+}
+
+templ eventList(r *BlockRenderer, list []events.Event, isPast bool) {
+	if len(list) == 0 {
+		<p class="wh-events-none">{ r.eventTexts().None }</p>
+	} else {
+		<ul class="wh-events">
+			for _, e := range list {
+				<li>
+					@eventArticle(r, e, isPast)
+				</li>
+			}
+		</ul>
+	}
+}
+
+templ eventArticle(r *BlockRenderer, e events.Event, isPast bool) {
+	<article class="wh-event" id={ e.Anchor }>
+		<h3><a href={ templ.SafeURL("#" + e.Anchor) }>{ r.text(e.Title) }</a></h3>
+		<p class="wh-event-when"><time datetime={ eventDateTime(e) }>{ r.eventWhen(e) }</time></p>
+		if r.text(e.Format) != "" || e.Free || (e.Seats > 0 && !isPast) {
+			<ul class="wh-event-tags">
+				if r.text(e.Format) != "" {
+					<li>{ r.text(e.Format) }</li>
+				}
+				if e.Free {
+					<li>{ r.eventTexts().Free }</li>
+				}
+				if e.Seats > 0 && !isPast {
+					<li>{ strings.ReplaceAll(r.eventTexts().Seats, "{n}", strconv.Itoa(e.Seats)) }</li>
+				}
+			</ul>
+		}
+		for _, p := range r.paragraphs(e.Description) {
+			<p>{ p }</p>
+		}
+		if len(placeLines(e.Location)) > 0 {
+			<p class="wh-event-place">
+				for i, line := range placeLines(e.Location) {
+					if i > 0 {
+						<br/>
+					}
+					{ line }
+				}
+			</p>
+		}
+		if e.Website != "" {
+			<p><a href={ templ.SafeURL(e.Website) } rel="noopener">{ r.eventTexts().Website }</a></p>
+		}
+		if e.Performer.Name != "" {
+			<p>{ r.eventTexts().Speaker }: { e.Performer.Name }</p>
+		}
+		if e.Organiser.Name != "" {
+			<p>
+				{ r.eventTexts().Organiser }: 
+				if e.Organiser.URL != "" {
+					<a href={ templ.SafeURL(e.Organiser.URL) } rel="noopener">{ e.Organiser.Name }</a>
+				} else {
+					{ e.Organiser.Name }
+				}
+			</p>
+		}
+		if !isPast {
+			@registration(r, e)
+		}
+		if e.Flyer != "" {
+			<p><a href={ templ.SafeURL(e.Flyer) }>{ r.eventTexts().Flyer }</a></p>
+		}
+		if !isPast {
+			<p class="wh-event-calendar">
+				<a href={ templ.SafeURL(r.calendarURL(e.Anchor)) }>{ r.eventTexts().AddCalendar }</a>
+			</p>
+		}
+	</article>
+}
+
+templ registration(r *BlockRenderer, e events.Event) {
+	if r.text(e.Registration.Text) != "" {
+		<p>{ r.text(e.Registration.Text) }</p>
+	}
+	if r.text(e.Registration.Contact) != "" {
+		<p>{ r.text(e.Registration.Contact) }</p>
+	}
+	if len(e.Registration.Phones) > 0 || e.Registration.Email != "" {
+		<ul class="wh-event-contact">
+			for _, p := range e.Registration.Phones {
+				<li>{ r.eventTexts().Phone }: <a href={ templ.SafeURL(telURL(p)) }>{ p }</a></li>
+			}
+			if e.Registration.Email != "" {
+				<li>{ r.eventTexts().Email }: <a href={ templ.SafeURL("mailto:" + e.Registration.Email) }>{ e.Registration.Email }</a></li>
+			}
+		</ul>
+	}
+	if e.Registration.URL != "" {
+		<p>
+			<a class="btn btn-gradient" href={ templ.SafeURL(e.Registration.URL) } rel="noopener">
+				if r.text(e.Registration.Label) != "" {
+					{ r.text(e.Registration.Label) }
+				} else {
+					{ r.eventTexts().Register }
+				}
+			</a>
+		</p>
+	}
+	if e.Registration.Booking != "" {
+		@templ.Raw(r.bookingHTML(e.Registration.Booking))
+	}
+}
+
+// The status is conveyed by its text; the shape in front of it is decoration.
+templ hoursStatus(r *BlockRenderer) {
+	{{ st := r.Hours.At(r.Now) }}
+	<p class={ "wh-hours-status", templ.KV("wh-open", st.Open), templ.KV("wh-closed", !st.Open) }>
+		<span aria-hidden="true">
+			if st.Open {
+				●
+			} else {
+				○
+			}
+		</span>
+		{ r.statusText(st) }
+	</p>
+}
+
+templ hoursTable(r *BlockRenderer) {
+	<table class="wh-hours">
+		<caption>{ r.hoursTexts().Caption }</caption>
+		<tbody>
+			for _, row := range r.hoursRows() {
+				<tr
+					if row.Today {
+						class="wh-today"
+						aria-current="date"
+					}
+				>
+					<th scope="row">
+						{ row.Day }
+						if row.Today {
+							{ " " }{ r.hoursTexts().TodayMarker }
+						}
+					</th>
+					<td>
+						@ranges(r, row.Intervals)
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+}
+
+templ ranges(r *BlockRenderer, list []hours.Interval) {
+	if len(list) == 0 {
+		{ r.hoursTexts().ClosedDay }
+	} else {
+		for i, iv := range list {
+			if i > 0 {
+				{ ", " }
+			}
+			<time>{ iv.From }</time>–<time>{ iv.To }</time>
+		}
+	}
+}
+
+templ hoursBlock(r *BlockRenderer) {
+	<div class="wh-hours-block">
+		@hoursStatus(r)
+		@hoursTable(r)
+		if list := r.upcomingClosings(); len(list) > 0 {
+			<h3>{ r.hoursTexts().Closures }</h3>
+			<ul class="wh-closures">
+				for _, c := range list {
+					<li>
+						<time datetime={ c.From }>{ r.isoDate(c.From) }</time>
+						if c.To != c.From {
+							– <time datetime={ c.To }>{ r.isoDate(c.To) }</time>
+						}
+						if c.Reason != "" {
+							({ c.Reason })
+						}
+					</li>
+				}
+			</ul>
+		}
+		if list := r.upcomingHolidays(); len(list) > 0 {
+			<h3>{ r.hoursTexts().Holidays }</h3>
+			<ul class="wh-holidays">
+				for _, h := range list {
+					<li>
+						<time datetime={ h.Date }>{ r.isoDate(h.Date) }</time>: { h.Name } –
+						if h.Open {
+							@ranges(r, h.Intervals)
+						} else {
+							{ r.hoursTexts().ClosedDay }
+						}
+					</li>
+				}
+			</ul>
+		}
+	</div>
+}

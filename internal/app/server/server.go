@@ -22,8 +22,10 @@ import (
 	"github.com/layer87-labs/webhull/internal/pkg/config"
 	"github.com/layer87-labs/webhull/internal/pkg/consent"
 	"github.com/layer87-labs/webhull/internal/pkg/content"
+	"github.com/layer87-labs/webhull/internal/pkg/events"
 	"github.com/layer87-labs/webhull/internal/pkg/forms"
 	"github.com/layer87-labs/webhull/internal/pkg/gate"
+	"github.com/layer87-labs/webhull/internal/pkg/hours"
 	"github.com/layer87-labs/webhull/internal/pkg/i18n"
 	"github.com/layer87-labs/webhull/internal/pkg/middleware"
 	"github.com/layer87-labs/webhull/internal/pkg/navigation"
@@ -54,9 +56,14 @@ type Server struct {
 	SEO        *seo.Service
 	Bot        *security.BotDetector
 	Assets     *assets.Service
-	Gate       *gate.Service   // nil when gate is disabled
-	PathGate   *gate.Service   // nil when the path gate is disabled
-	Plugins    *plugin.Service // nil when no plugins are configured
+	Gate       *gate.Service    // nil when gate is disabled
+	PathGate   *gate.Service    // nil when the path gate is disabled
+	Plugins    *plugin.Service  // nil when no plugins are configured
+	Events     *events.Calendar // nil when events are not configured
+	Hours      *hours.Schedule  // nil when opening hours are not configured
+
+	// now is the clock of the time-dependent features; tests replace it.
+	now func() time.Time
 
 	// gateLimiter is a dedicated rate limiter for /gate POST submissions.
 	gateLimiter *security.RateLimiter
@@ -92,6 +99,7 @@ func New(cfg *config.SiteConfig, logger *zap.Logger) (*Server, error) {
 		cfg:    cfg,
 		router: router,
 		logger: logger,
+		now:    time.Now,
 	}
 
 	// Initialize domain services
@@ -233,6 +241,10 @@ func (s *Server) initServices() error {
 		if err != nil {
 			return fmt.Errorf("plugins: %w", err)
 		}
+	}
+
+	if err := s.initFeatures(); err != nil {
+		return err
 	}
 
 	// Analytics
@@ -387,6 +399,10 @@ func (s *Server) setupMiddleware() {
 		secCfg.ExtraImgSrc = s.Plugins.ImgSrcHosts()
 	}
 
+	secCfg.FrameSrc = s.cfg.Booking.FrameOrigins
+	secCfg.ExtraScriptSrc = s.cfg.Booking.ScriptOrigins
+	secCfg.ExtraConnectSrc = s.cfg.Booking.ConnectOrigins
+
 	secCfg.HSTSIncludeSubdomains = s.cfg.Server.HSTS.IncludeSubdomains
 	secCfg.HSTSPreload = s.cfg.Server.HSTS.Preload
 
@@ -538,6 +554,8 @@ func (s *Server) setupRoutes() {
 		protected.GET(rule.From+"/", h)
 		protected.HEAD(rule.From+"/", h)
 	}
+
+	s.setupFeatureRoutes(protected)
 
 	// 404 handler
 	s.router.NoRoute(s.handleNotFound())

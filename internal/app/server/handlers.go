@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -59,7 +60,7 @@ func (s *Server) handleRootPage() gin.HandlerFunc {
 		c.SetCookie(i18n.CookieName, page.Language.String(), 30*24*3600, "/", "", true, false)
 
 		consentState := consent.StateFromContext(c)
-		data := s.buildPageData(page, consentState, c.Request.UserAgent())
+		data := s.buildPageData(c.Request.Context(), page, consentState, c.Request.UserAgent())
 
 		html, err := renderTemplate(c.Request.Context(), page.Template, data)
 		if err != nil {
@@ -116,7 +117,7 @@ func (s *Server) handlePage(slug string) gin.HandlerFunc {
 
 		// Build template data
 		consentState := consent.StateFromContext(c)
-		data := s.buildPageData(page, consentState, c.Request.UserAgent())
+		data := s.buildPageData(c.Request.Context(), page, consentState, c.Request.UserAgent())
 
 		// Render the page template
 		html, err := renderTemplate(c.Request.Context(), page.Template, data)
@@ -168,7 +169,7 @@ func (s *Server) handleRedirect(rule redirects.Rule) gin.HandlerFunc {
 }
 
 // buildPageData assembles the complete view model for a page.
-func (s *Server) buildPageData(page *pages.Page, consentState *consent.State, userAgent string) *templates.PageData {
+func (s *Server) buildPageData(ctx context.Context, page *pages.Page, consentState *consent.State, userAgent string) *templates.PageData {
 	meta := s.SEO.BuildMetaTags(page)
 	header := s.Navigation.ResolveHeader(page.Language, page.Slug)
 	footer := s.Navigation.ResolveFooter(page.Language, page.Slug)
@@ -204,7 +205,7 @@ func (s *Server) buildPageData(page *pages.Page, consentState *consent.State, us
 		pluginContent = s.Plugins.ContentFor(page.ID)
 	}
 
-	return &templates.PageData{
+	data := &templates.PageData{
 		Page:          page,
 		Meta:          meta,
 		Header:        header,
@@ -228,6 +229,8 @@ func (s *Server) buildPageData(page *pages.Page, consentState *consent.State, us
 		PluginContent:  pluginContent,
 		Assets:         s.Assets,
 	}
+	s.applyFeatures(ctx, data)
+	return data
 }
 
 // handleContact processes contact form submissions.
@@ -513,6 +516,8 @@ func (s *Server) handleNotFound() gin.HandlerFunc {
 			UI:     ui,
 			Assets: s.Assets,
 		}
+
+		s.applyFooterHours(c.Request.Context(), data)
 
 		html, err := renderTemplate(c.Request.Context(), "notfound", data)
 		if err != nil {

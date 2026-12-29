@@ -67,12 +67,12 @@ templ HomePage(data *templates.PageData) {
 							if s.Title != "" {
 								<div class="section-header">
 									<h2 class="section-title">
-										@templ.Raw(s.Title)
+										@templ.Raw(data.Expand(s.Title))
 									</h2>
 								</div>
 							}
 							<div class={ sectionInnerClass(s.Type) }>
-								@templ.Raw(s.Body)
+								@templ.Raw(data.Expand(s.Body))
 							</div>
 						</div>
 					</section>
