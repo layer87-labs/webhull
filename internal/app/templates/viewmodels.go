@@ -80,6 +80,9 @@ type PageData struct {
 	// It is read after the page body has been rendered.
 	Scripts func() []Script
 
+	// Notice is the site-wide closure notice; nil when none is due.
+	Notice *NoticeData
+
 	// FooterHours is the opening hours heading and markup for the footer.
 	FooterHoursTitle string
 	FooterHours      string

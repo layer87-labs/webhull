@@ -230,6 +230,7 @@ func (s *Server) buildPageData(ctx context.Context, page *pages.Page, consentSta
 		Assets:         s.Assets,
 	}
 	s.applyFeatures(ctx, data)
+	s.applyNotice(data)
 	return data
 }
 
@@ -517,7 +518,8 @@ func (s *Server) handleNotFound() gin.HandlerFunc {
 			Assets: s.Assets,
 		}
 
-		s.applyFooterHours(c.Request.Context(), data)
+		s.applyFooterHours(s.blockRenderer(c.Request.Context(), data), data)
+		s.applyNotice(data)
 
 		html, err := renderTemplate(c.Request.Context(), "notfound", data)
 		if err != nil {

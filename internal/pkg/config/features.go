@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -60,10 +61,81 @@ type OpeningHoursConfig struct {
 	// File is a document in the opening-hours format, version 1 (see
 	// connectors/opening-hours/README.md). Empty disables the feature.
 	File string `yaml:"file"`
+	// URL serves the same document over http(s). It is fetched in the
+	// background and excludes File. Empty disables it.
+	URL string `yaml:"url"`
+	// Refresh is the fetch interval of URL. Default: 15m.
+	Refresh time.Duration `yaml:"refresh"`
+	// Timeout bounds one fetch of URL. Default: 8s.
+	Timeout time.Duration `yaml:"timeout"`
+	// StaleWhileError is how long the last good document of URL is used while
+	// fetching fails. Default: 168h.
+	StaleWhileError time.Duration `yaml:"staleWhileError"`
+	// Notice announces closing periods on every page.
+	Notice HoursNoticeConfig `yaml:"notice"`
 	// Footer renders the status and the weekly table in the site footer.
 	Footer bool `yaml:"footer"`
 	// Schema configures the schema.org entity that carries the hours.
 	Schema HoursSchemaConfig `yaml:"schema"`
+}
+
+// Positions of the closure notice relative to the header.
+const (
+	NoticeBelow = "below"
+	NoticeAbove = "above"
+)
+
+// HoursNoticeConfig configures the site-wide closure notice.
+type HoursNoticeConfig struct {
+	Enabled bool `yaml:"enabled"`
+	// LeadDays is how many days ahead a closing period is announced; 0 shows
+	// it only while it is active. Default: 14.
+	LeadDays *int `yaml:"leadDays"`
+	// Text is shown while the period is active, UpcomingText before. "{from}",
+	// "{to}" and "{reason}" are replaced.
+	Text         Text `yaml:"text"`
+	UpcomingText Text `yaml:"upcomingText"`
+	// Position is "below" (default) or "above" the header.
+	Position string `yaml:"position"`
+	// Dismissible adds a close button that hides the notice for the browser
+	// session.
+	Dismissible bool `yaml:"dismissible"`
+}
+
+// DefaultLeadDays applies when notice.leadDays is not set.
+const DefaultLeadDays = 14
+
+// Lead returns the effective lead time in days.
+func (n HoursNoticeConfig) Lead() int {
+	if n.LeadDays == nil {
+		return DefaultLeadDays
+	}
+	return *n.LeadDays
+}
+
+// validateOpeningHours checks the source and notice settings.
+func validateOpeningHours(o OpeningHoursConfig) error {
+	if o.File != "" && o.URL != "" {
+		return fmt.Errorf("openingHours: set either file or url, not both")
+	}
+	if o.URL != "" {
+		u, err := url.Parse(o.URL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("openingHours.url must be an absolute http(s) URL")
+		}
+	}
+	if o.Refresh < 0 || o.Timeout < 0 || o.StaleWhileError < 0 {
+		return fmt.Errorf("openingHours: refresh, timeout and staleWhileError must not be negative")
+	}
+	if o.Notice.Lead() < 0 {
+		return fmt.Errorf("openingHours.notice.leadDays must not be negative")
+	}
+	switch o.Notice.Position {
+	case "", NoticeBelow, NoticeAbove:
+	default:
+		return fmt.Errorf("openingHours.notice.position %q must be \"below\" or \"above\"", o.Notice.Position)
+	}
+	return nil
 }
 
 // HoursSchemaConfig describes the schema.org entity for the opening hours.
@@ -152,6 +224,8 @@ type HoursUI struct {
 	TimeSuffix    string `yaml:"timeSuffix,omitempty"`
 	OnDay         string `yaml:"onDay,omitempty"` // "on {day}"
 	HeadingFooter string `yaml:"footerHeading,omitempty"`
+	NoticeLabel   string `yaml:"noticeLabel,omitempty"`
+	NoticeDismiss string `yaml:"noticeDismiss,omitempty"`
 }
 
 // BookingUI overrides the built-in booking strings.

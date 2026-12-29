@@ -62,7 +62,32 @@ func (s *Server) initFeatures() error {
 		}
 	}
 
-	return s.checkMarkers()
+	if o := s.cfg.OpeningHours; o.URL != "" {
+		s.hoursRemote = hours.NewRemote(o.URL, s.cfg.Site.TimeZone, hours.RemoteOptions{
+			Refresh: o.Refresh, Timeout: o.Timeout, StaleWhileError: o.StaleWhileError,
+		}, s.logger)
+	}
+
+	if err := s.checkMarkers(); err != nil {
+		return err
+	}
+	// Started last: a failed start leaves no goroutine behind.
+	if s.hoursRemote != nil {
+		s.hoursRemote.Start()
+	}
+	return nil
+}
+
+// hoursConfigured reports whether a source of opening hours is configured,
+// even if it has no data at the moment.
+func (s *Server) hoursConfigured() bool { return s.Hours != nil || s.hoursRemote != nil }
+
+// schedule returns the current opening hours, or nil.
+func (s *Server) schedule() *hours.Schedule {
+	if s.hoursRemote != nil {
+		return s.hoursRemote.Current()
+	}
+	return s.Hours
 }
 
 // checkCalendarRoutes rejects pages and redirects that claim a calendar
@@ -109,7 +134,7 @@ func (s *Server) checkMarkers() error {
 					known = s.Events == nil || slices.Contains(templates.EventBlocks, name)
 				case "hours":
 					// "hours" without a native file may be an ordinary comment.
-					known = s.Hours == nil || slices.Contains(templates.HoursBlocks, name)
+					known = !s.hoursConfigured() || slices.Contains(templates.HoursBlocks, name)
 				case "booking":
 					_, ok := s.cfg.Booking.Offers[name]
 					known = ok || len(s.cfg.Booking.Offers) == 0
@@ -160,7 +185,8 @@ func (s *Server) blockRenderer(ctx context.Context, data *templates.PageData) *t
 		Now:         s.now(),
 		UI:          data.UI,
 		Events:      s.Events,
-		Hours:       s.Hours,
+		Hours:       s.schedule(),
+		HasHours:    s.hoursConfigured(),
 		Booking:     s.cfg.Booking,
 	}
 	if s.Events != nil {
@@ -170,32 +196,46 @@ func (s *Server) blockRenderer(ctx context.Context, data *templates.PageData) *t
 }
 
 // applyFooterHours adds the opening hours to the footer when configured.
-func (s *Server) applyFooterHours(ctx context.Context, data *templates.PageData) {
-	if s.Hours == nil || !s.cfg.OpeningHours.Footer {
+func (s *Server) applyFooterHours(r *templates.BlockRenderer, data *templates.PageData) {
+	if r.Hours == nil || !s.cfg.OpeningHours.Footer {
 		return
 	}
-	r := s.blockRenderer(ctx, data)
 	status, _ := r.Block("hours", "status")
 	table, _ := r.Block("hours", "table")
 	data.FooterHoursTitle = r.FooterHoursTitle()
 	data.FooterHours = status + table
 }
 
+// applyNotice adds the closure notice when a closing period is due.
+func (s *Server) applyNotice(data *templates.PageData) {
+	cfg := s.cfg.OpeningHours.Notice
+	if !cfg.Enabled {
+		return
+	}
+	schedule := s.schedule()
+	if schedule == nil {
+		return
+	}
+	if n, ok := schedule.Notice(s.now(), cfg.Lead()); ok {
+		data.Notice = templates.NewNotice(cfg, data.UI.Hours, n, data.LangCode(), s.cfg.I18n.DefaultLanguage)
+	}
+}
+
 // applyFeatures wires the native blocks and structured data into a page.
 func (s *Server) applyFeatures(ctx context.Context, data *templates.PageData) {
-	if s.Events == nil && s.Hours == nil && len(s.cfg.Booking.Offers) == 0 {
+	if s.Events == nil && !s.hoursConfigured() && len(s.cfg.Booking.Offers) == 0 {
 		return
 	}
 	r := s.blockRenderer(ctx, data)
 	data.Block = r.Block
 	data.Scripts = r.Scripts
-	s.applyFooterHours(ctx, data)
+	s.applyFooterHours(r, data)
 
 	// Meta.JSONLD may share its backing array with configuration.
 	ld := slices.Clone(data.Meta.JSONLD)
-	if s.Hours != nil && !s.cfg.OpeningHours.Schema.Disabled {
+	if r.Hours != nil && !s.cfg.OpeningHours.Schema.Disabled {
 		schema := s.cfg.OpeningHours.Schema
-		ld = append(ld, s.Hours.JSONLD(hours.Entity{
+		ld = append(ld, r.Hours.JSONLD(hours.Entity{
 			Type: schema.Type, ID: schema.ID, Name: s.cfg.Site.Name, URL: s.baseURL() + "/",
 		}, r.Now))
 	}

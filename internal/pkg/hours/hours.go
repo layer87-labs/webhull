@@ -65,6 +65,7 @@ var (
 	knownKeys   = map[string]bool{
 		"version": true, "timeZone": true, "weekly": true,
 		"closings": true, "holidays": true, "holidayMode": true, "holidayState": true,
+		"updatedAt": true,
 	}
 )
 

@@ -25,6 +25,55 @@
 /* ── Ensure [hidden] always wins, even against display:flex/grid rules ── */
 [hidden] { display: none !important; }
 
+/* ── Closure notice ───────────────────────────────────────────── */
+.wh-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: .75rem 1.25rem;
+  background: var(--wh-bg-card);
+  color: var(--wh-fg);
+  border-bottom: 3px solid var(--wh-primary);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* The header is fixed and every page pads its content by the header height.
+   The notice takes that space, so it pushes the page down by its own height. */
+.wh-notice--below {
+  position: relative;
+  z-index: 90;
+  margin-top: var(--wh-nav);
+  margin-bottom: calc(-1 * var(--wh-nav));
+}
+
+/* Above: the notice scrolls away and the header then sticks to the top. */
+.wh-notice--above ~ .nav {
+  position: sticky;
+  top: 0;
+  margin-bottom: calc(-1 * var(--wh-nav));
+}
+
+.wh-notice-icon { flex: none; width: 1.5rem; height: 1.5rem; }
+.wh-notice-text { flex: 1; margin: 0; }
+
+.wh-notice-close {
+  flex: none;
+  min-width: 2rem;
+  min-height: 2rem;
+  margin-block: -.25rem;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--wh-r-btn);
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wh-notice-close:hover,
+.wh-notice-close:focus-visible { border-color: currentColor; }
+
 /* ── Container ────────────────────────────────────────────────── */
 .container {
   max-width: var(--wh-width);

@@ -304,7 +304,7 @@ func mergePages(cfg *SiteConfig, data []byte) error {
 	if overlay.Events.File != "" {
 		cfg.Events = overlay.Events
 	}
-	if overlay.OpeningHours.File != "" {
+	if overlay.OpeningHours.File != "" || overlay.OpeningHours.URL != "" {
 		cfg.OpeningHours = overlay.OpeningHours
 	}
 	if len(overlay.Booking.Offers) > 0 {
@@ -550,6 +550,9 @@ func validate(cfg *SiteConfig) error {
 		}
 	}
 
+	if err := validateOpeningHours(cfg.OpeningHours); err != nil {
+		return err
+	}
 	if err := validateBooking(cfg.Booking); err != nil {
 		return err
 	}
