@@ -15,6 +15,7 @@
 site:
   name: "Northgate Software"
   baseURL: "${BASE_URL:http://localhost:8080}"
+  timeZone: "Europe/Berlin"
   logoPath: "/static/img/logo.webp"
   faviconPath: "/static/img/favicon.webp"
   copyrightStartYear: 2021
@@ -31,6 +32,24 @@ i18n:
 # Structure: content/{lang}/{slug}.html
 
 contentDir: "content"
+
+# ── Events, opening hours, booking (optional) ─────────────────────────────────
+# See docs/webhull/features/events.md, opening-hours.md and booking.md.
+
+events:
+  file: "events.yaml"
+  page: "events"
+
+openingHours:
+  file: "hours.json"
+  footer: true
+
+booking:
+  offers:
+    workshop:
+      type: link
+      url: "https://example.com/booking/workshop"
+      label: { en: "Book a workshop seat", de: "Workshop-Platz buchen" }
 
 # ── Redirects ─────────────────────────────────────────────────────────────────
 # Retired paths that are still indexed or bookmarked. `from` is matched exactly
@@ -57,6 +76,9 @@ navigation:
       - title: "About"
         url: "/about"
         slug: "about"
+      - title: "Events"
+        url: "/events"
+        slug: "events"
     de:
       - title: "Leistungen"
         url: "/leistungen"
@@ -64,6 +86,9 @@ navigation:
       - title: "Über uns"
         url: "/ueber-uns"
         slug: "ueber-uns"
+      - title: "Termine"
+        url: "/termine"
+        slug: "termine"
   footer:
     en:
       - title: "Company"

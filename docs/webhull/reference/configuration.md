@@ -59,6 +59,18 @@ Path to the directory containing HTML content files, relative to the config file
 
 ---
 
+## `events`, `openingHours`, `booking`
+
+Optional native features, declared in `pages.yaml`. `events.file` and `openingHours.file`
+resolve relative to it, and `site.timeZone` (an IANA name such as `Europe/Berlin`) is
+required for events.
+
+| Key | Description | Details |
+|---|---|---|
+| `events.file`, `events.page` | Event data file and the page id that lists the events | [Events](../features/events.md) |
+| `openingHours.file`, `openingHours.footer`, `openingHours.schema` | Opening hours document, footer block, schema.org entity | [Opening hours](../features/opening-hours.md) |
+| `booking.offers`, `booking.frameOrigins`, `booking.scriptOrigins`, `booking.connectOrigins` | External booking pages and their CSP allow lists | [Booking](../features/booking.md) |
+
 ## `redirects` — Path redirects
 
 ```yaml
