@@ -70,6 +70,8 @@ func Load(configPath string, pagesPath string) (*SiteConfig, error) {
 	}
 	cfg.PathGate.ContentDir = resolveRelPath(contentDir, cfg.PathGate.ContentDir)
 	cfg.PluginsDir = resolveRelPath(contentDir, cfg.PluginsDir)
+	cfg.Events.File = resolveRelPath(contentDir, cfg.Events.File)
+	cfg.OpeningHours.File = resolveRelPath(contentDir, cfg.OpeningHours.File)
 
 	// Resolve mail template body files.
 	// In split-config mode (pagesPath != ""), templates are typically bundled
@@ -294,6 +296,20 @@ func mergePages(cfg *SiteConfig, data []byte) error {
 		cfg.Site.CopyrightStartYear = overlay.Site.CopyrightStartYear
 	}
 	cfg.Site.ShowLangFlags = overlay.Site.ShowLangFlags
+	if overlay.Site.TimeZone != "" {
+		cfg.Site.TimeZone = overlay.Site.TimeZone
+	}
+
+	// Native features are site structure: the pages file owns them.
+	if overlay.Events.File != "" {
+		cfg.Events = overlay.Events
+	}
+	if overlay.OpeningHours.File != "" {
+		cfg.OpeningHours = overlay.OpeningHours
+	}
+	if len(overlay.Booking.Offers) > 0 {
+		cfg.Booking = overlay.Booking
+	}
 
 	// I18n
 	if overlay.I18n.DefaultLanguage != "" {
@@ -522,6 +538,23 @@ func validate(cfg *SiteConfig) error {
 				}
 				slugs[slug] = page.ID
 			}
+		}
+	}
+
+	if err := validateBooking(cfg.Booking); err != nil {
+		return err
+	}
+	if cfg.Events.File != "" {
+		if cfg.Events.Page == "" {
+			return fmt.Errorf("events.page is required when events.file is set")
+		}
+		if cfg.Site.TimeZone == "" {
+			return fmt.Errorf("site.timeZone is required when events.file is set")
+		}
+	}
+	if cfg.Site.TimeZone != "" {
+		if _, err := time.LoadLocation(cfg.Site.TimeZone); err != nil {
+			return fmt.Errorf("site.timeZone: %w", err)
 		}
 	}
 
