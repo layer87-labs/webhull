@@ -173,8 +173,8 @@ func (e *Event) resolve(venues map[string]Venue, loc *time.Location, defaultLang
 		if v == "" {
 			return time.Time{}, nil
 		}
-		t, err := time.Parse("15:04", v)
-		if err != nil {
+		t, parseErr := time.Parse("15:04", v)
+		if parseErr != nil {
 			return time.Time{}, fmt.Errorf("%s %q must be HH:MM", key, v)
 		}
 		return time.Date(day.Year(), day.Month(), day.Day(), t.Hour(), t.Minute(), 0, 0, loc), nil

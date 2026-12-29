@@ -50,8 +50,10 @@ func (s *Schedule) JSONLD(e Entity, now time.Time) string {
 			if !ok {
 				n = len(weekly)
 				index[key] = n
-				weekly = append(weekly, spec{Type: "OpeningHoursSpecification",
-					Opens: schemaTime(iv.From), Closes: schemaTime(iv.To)})
+				weekly = append(weekly, spec{
+					Type:  "OpeningHoursSpecification",
+					Opens: schemaTime(iv.From), Closes: schemaTime(iv.To),
+				})
 			}
 			weekly[n].DayOfWeek = append(weekly[n].DayOfWeek, "https://schema.org/"+schemaDays[i])
 		}
@@ -78,8 +80,10 @@ func (s *Schedule) JSONLD(e Entity, now time.Time) string {
 			continue
 		}
 		for _, iv := range h.Intervals {
-			special = append(special, spec{Type: "OpeningHoursSpecification",
-				Opens: schemaTime(iv.From), Closes: schemaTime(iv.To), ValidFrom: h.Date, ValidThrough: h.Date})
+			special = append(special, spec{
+				Type:  "OpeningHoursSpecification",
+				Opens: schemaTime(iv.From), Closes: schemaTime(iv.To), ValidFrom: h.Date, ValidThrough: h.Date,
+			})
 		}
 	}
 

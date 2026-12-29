@@ -62,8 +62,10 @@ type Schedule struct {
 
 var (
 	timePattern = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$|^24:00$`)
-	knownKeys   = map[string]bool{"version": true, "timeZone": true, "weekly": true,
-		"closings": true, "holidays": true, "holidayMode": true, "holidayState": true}
+	knownKeys   = map[string]bool{
+		"version": true, "timeZone": true, "weekly": true,
+		"closings": true, "holidays": true, "holidayMode": true, "holidayState": true,
+	}
 )
 
 const dateLayout = "2006-01-02"

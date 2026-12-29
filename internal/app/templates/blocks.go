@@ -237,8 +237,10 @@ func (r *BlockRenderer) bookingTexts() config.BookingUI {
 
 var (
 	weekdaysDE = []string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"}
-	monthsDE   = []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
-		"September", "Oktober", "November", "Dezember"}
+	monthsDE   = []string{
+		"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+		"September", "Oktober", "November", "Dezember",
+	}
 )
 
 func (r *BlockRenderer) weekday(d time.Weekday) string {

@@ -75,10 +75,14 @@ func TestAnchorsAndVenueDefaults(t *testing.T) {
 		t.Errorf("anchors = %q, want %q", got, want)
 	}
 	e := cal.Events[1]
-	got := []string{e.Location.Name, e.Location.City, e.Website, e.Organiser.Name,
-		e.Registration.URL, e.Registration.Text.For("de", ""), e.Registration.Email}
-	want := []string{"Room 2", "Town", "https://example.com/hall", "Venue Org",
-		"https://example.com/own-signup", "Sign up at the desk.", "desk@example.com"}
+	got := []string{
+		e.Location.Name, e.Location.City, e.Website, e.Organiser.Name,
+		e.Registration.URL, e.Registration.Text.For("de", ""), e.Registration.Email,
+	}
+	want := []string{
+		"Room 2", "Town", "https://example.com/hall", "Venue Org",
+		"https://example.com/own-signup", "Sign up at the desk.", "desk@example.com",
+	}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("merged = %v, want %v", got, want)
 	}

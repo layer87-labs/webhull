@@ -106,8 +106,10 @@ func (e *Event) JSONLD(x Export) string {
 	if l != (Location{}) {
 		ld.Location = &ldPlace{Type: "Place", Name: l.Name}
 		if l.Street != "" || l.PostalCode != "" || l.City != "" || l.Country != "" {
-			ld.Location.Address = &ldAddress{Type: "PostalAddress", Street: l.Street,
-				PostalCode: l.PostalCode, Locality: l.City, Country: l.Country}
+			ld.Location.Address = &ldAddress{
+				Type: "PostalAddress", Street: l.Street,
+				PostalCode: l.PostalCode, Locality: l.City, Country: l.Country,
+			}
 		}
 	}
 	if u := e.Registration.URL; strings.HasPrefix(u, "http") || strings.HasPrefix(u, "/") {
@@ -162,8 +164,10 @@ func ICS(list []Event, x Export, host string, now time.Time) string {
 			writeLine(&b, "DESCRIPTION:"+icsEscaper.Replace(d))
 		}
 		var place []string
-		for _, p := range []string{e.Location.Name, e.Location.Street,
-			strings.TrimSpace(e.Location.PostalCode + " " + e.Location.City), e.Location.Country} {
+		for _, p := range []string{
+			e.Location.Name, e.Location.Street,
+			strings.TrimSpace(e.Location.PostalCode + " " + e.Location.City), e.Location.Country,
+		} {
 			if p != "" {
 				place = append(place, p)
 			}
