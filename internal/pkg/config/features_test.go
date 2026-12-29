@@ -1,8 +1,11 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestBookingValidation(t *testing.T) {
@@ -35,5 +38,31 @@ func TestSplitModeKeepsBookingOriginsWithoutOffers(t *testing.T) {
 	}
 	if got := strings.Join(cfg.Booking.FrameOrigins, " "); got != "https://ok.example.com" {
 		t.Errorf("frameOrigins = %q", got)
+	}
+}
+
+func TestSplitConfigKeepsNoticeAndSource(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, content string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	cfg, err := Load(
+		write("config.yaml", "openingHours: {url: \"https://example.com/hours\", refresh: 5m}\n"),
+		write("pages.yaml", `
+site: {name: "Shop", baseURL: "https://example.com"}
+i18n: {defaultLanguage: de, languages: [de]}
+openingHours: {footer: true, notice: {enabled: true, text: "Closed until {to}"}}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := cfg.OpeningHours
+	if o.URL != "https://example.com/hours" || o.Refresh != 5*time.Minute || !o.Footer ||
+		!o.Notice.Enabled || o.Notice.Text.For("de", "de") != "Closed until {to}" {
+		t.Errorf("got %+v", o)
 	}
 }

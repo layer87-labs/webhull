@@ -60,7 +60,10 @@ type Server struct {
 	PathGate   *gate.Service    // nil when the path gate is disabled
 	Plugins    *plugin.Service  // nil when no plugins are configured
 	Events     *events.Calendar // nil when events are not configured
-	Hours      *hours.Schedule  // nil when opening hours are not configured
+	Hours      *hours.Schedule  // the local opening hours file; nil without one
+
+	// hoursRemote fetches openingHours.url; nil without one.
+	hoursRemote *hours.Remote
 
 	// now is the clock of the time-dependent features; tests replace it.
 	now func() time.Time
@@ -623,6 +626,7 @@ func (s *Server) Start() error {
 	if s.Plugins != nil {
 		s.Plugins.Stop()
 	}
+	s.Close()
 
 	// Shutdown health server
 	if s.healthSrv != nil {
@@ -639,6 +643,13 @@ func (s *Server) Start() error {
 
 	s.logger.Info("server stopped")
 	return nil
+}
+
+// Close stops background workers that New started. It may be called twice.
+func (s *Server) Close() {
+	if s.hoursRemote != nil {
+		s.hoursRemote.Stop()
+	}
 }
 
 // Router returns the Gin engine for testing.

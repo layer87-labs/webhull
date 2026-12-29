@@ -69,6 +69,8 @@ required for events.
 |---|---|---|
 | `events.file`, `events.page` | Event data file and the page id that lists the events | [Events](../features/events.md) |
 | `openingHours.file`, `openingHours.footer`, `openingHours.schema` | Opening hours document, footer block, schema.org entity | [Opening hours](../features/opening-hours.md) |
+| `openingHours.url`, `refresh`, `timeout`, `staleWhileError` | The same document fetched in the background, instead of `file` | [Loading from a URL](../features/opening-hours.md#loading-from-a-url) |
+| `openingHours.notice` (`enabled`, `leadDays`, `text`, `upcomingText`, `position`, `dismissible`) | Site-wide closure notice | [Closure notice](../features/opening-hours.md#closure-notice) |
 | `booking.offers`, `booking.frameOrigins`, `booking.scriptOrigins`, `booking.connectOrigins` | External booking pages and their CSP allow lists | [Booking](../features/booking.md) |
 
 ## `redirects` — Path redirects

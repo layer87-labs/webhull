@@ -82,7 +82,13 @@ templ Layout(data *PageData) {
 		// keyboard and screen-reader users can bypass the navigation. Visible
 		// only while focused (see webhull.css).
 		<a href={ templ.SafeURL(data.SkipToContentHref()) } class="skip-link">{ data.SkipToContentLabel() }</a>
+		if data.Notice != nil && data.Notice.Above {
+			@closureNotice(data)
+		}
 		@Header(data)
+		if data.Notice != nil && !data.Notice.Above {
+			@closureNotice(data)
+		}
 		{ children... }
 		@Footer(data)
 		// The banner markup is also emitted after a decision — hidden — so the

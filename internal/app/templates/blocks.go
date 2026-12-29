@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -55,8 +56,11 @@ type BlockRenderer struct {
 
 	Events    *events.Calendar // nil when disabled
 	EventsURL string           // path of the events page in Lang
-	Hours     *hours.Schedule  // nil when disabled
-	Booking   config.BookingConfig
+	Hours     *hours.Schedule  // nil when disabled or without data
+	// HasHours is set when a source is configured: its markers then render
+	// nothing while there is no data.
+	HasHours bool
+	Booking  config.BookingConfig
 
 	scripts map[string]bool // component script URL → load as module
 }
@@ -81,7 +85,7 @@ func (r *BlockRenderer) Block(feature, name string) (string, bool) {
 		}
 	case "hours":
 		if r.Hours == nil {
-			return "", false
+			return "", r.HasHours && slices.Contains(HoursBlocks, name)
 		}
 		switch name {
 		case "status":
