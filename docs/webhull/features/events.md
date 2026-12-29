@@ -79,7 +79,7 @@ map per language.
 | Event field | Meaning |
 |---|---|
 | `date`, `title` | Required (`YYYY-MM-DD`) |
-| `start`, `end` | `HH:MM`, optional; `end` needs `start` |
+| `start`, `end` | `HH:MM`, optional; `end` needs `start`. An `end` earlier than `start` is on the following day |
 | `description`, `format`, `free`, `seats`, `flyer` | Optional |
 | `venue` | Id of a venue |
 | `location` | `name`, `street`, `postalCode`, `city`, `country`; wins over the venue |

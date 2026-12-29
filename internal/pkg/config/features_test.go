@@ -27,3 +27,13 @@ func TestBookingValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestSplitModeKeepsBookingOriginsWithoutOffers(t *testing.T) {
+	cfg := &SiteConfig{}
+	if err := mergePages(cfg, []byte(`booking: {frameOrigins: ["https://ok.example.com"]}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(cfg.Booking.FrameOrigins, " "); got != "https://ok.example.com" {
+		t.Errorf("frameOrigins = %q", got)
+	}
+}

@@ -308,7 +308,16 @@ func mergePages(cfg *SiteConfig, data []byte) error {
 		cfg.OpeningHours = overlay.OpeningHours
 	}
 	if len(overlay.Booking.Offers) > 0 {
-		cfg.Booking = overlay.Booking
+		cfg.Booking.Offers = overlay.Booking.Offers
+	}
+	if len(overlay.Booking.FrameOrigins) > 0 {
+		cfg.Booking.FrameOrigins = overlay.Booking.FrameOrigins
+	}
+	if len(overlay.Booking.ScriptOrigins) > 0 {
+		cfg.Booking.ScriptOrigins = overlay.Booking.ScriptOrigins
+	}
+	if len(overlay.Booking.ConnectOrigins) > 0 {
+		cfg.Booking.ConnectOrigins = overlay.Booking.ConnectOrigins
 	}
 
 	// I18n

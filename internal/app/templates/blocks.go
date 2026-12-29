@@ -439,6 +439,9 @@ func (r *BlockRenderer) upcomingHolidays() []hours.Holiday {
 	last := now.AddDate(0, 0, holidayHorizon).Format("2006-01-02")
 	var out []hours.Holiday
 	for _, h := range r.Hours.Holidays {
+		if _, closed := r.Hours.ClosingOn(h.Date); closed {
+			continue
+		}
 		if h.Date >= today && h.Date <= last {
 			out = append(out, h)
 		}

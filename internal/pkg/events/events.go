@@ -185,8 +185,17 @@ func (e *Event) resolve(venues map[string]Venue, loc *time.Location, defaultLang
 	if e.EndAt, err = clock("end", e.End); err != nil {
 		return err
 	}
-	if !e.EndAt.IsZero() && (e.StartAt.IsZero() || !e.EndAt.After(e.StartAt)) {
-		return fmt.Errorf("end requires an earlier start")
+	if !e.EndAt.IsZero() {
+		switch {
+		case e.StartAt.IsZero():
+			return fmt.Errorf("end requires a start")
+		case e.End == e.Start:
+			return fmt.Errorf("end must differ from start")
+		case e.EndAt.Before(e.StartAt):
+			// Past midnight: the event ends on the following day.
+			e.EndAt = time.Date(day.Year(), day.Month(), day.Day()+1,
+				e.EndAt.Hour(), e.EndAt.Minute(), 0, 0, loc)
+		}
 	}
 	if e.Seats < 0 {
 		return fmt.Errorf("seats must not be negative")

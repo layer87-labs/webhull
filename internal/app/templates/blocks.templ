@@ -193,7 +193,7 @@ templ ranges(r *BlockRenderer, list []hours.Interval) {
 			if i > 0 {
 				{ ", " }
 			}
-			<time>{ iv.From }</time>–<time>{ iv.To }</time>
+			<time datetime={ iv.From }>{ iv.From }</time>–<time datetime={ iv.To }>{ iv.To }</time>
 		}
 	}
 }

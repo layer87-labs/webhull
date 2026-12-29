@@ -139,3 +139,11 @@ func TestInvalidDocuments(t *testing.T) {
 		}
 	}
 }
+
+func TestTouchingIntervalsAreOneOpening(t *testing.T) {
+	body := strings.Replace(doc, `"from":"13:00"`, `"from":"12:00"`, 1)
+	st := schedule(t, body).At(time.Date(2026, 5, 4, 7, 0, 0, 0, time.UTC))
+	if got, want := st.Until.Format(time.RFC3339), "2026-05-04T17:00:00+02:00"; !st.Open || got != want {
+		t.Errorf("open=%v until=%s, want open until %s", st.Open, got, want)
+	}
+}

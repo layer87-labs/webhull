@@ -167,7 +167,8 @@ func TestInvalidData(t *testing.T) {
 		"title is required":     `events: [{date: 2026-01-01}]`,
 		"YYYY-MM-DD":            `events: [{date: 1.1.2026, title: x}]`,
 		"must be HH:MM":         `events: [{date: 2026-01-01, title: x, start: "25:00"}]`,
-		"earlier start":         `events: [{date: 2026-01-01, title: x, end: "10:00"}]`,
+		"end requires a start":  `events: [{date: 2026-01-01, title: x, end: "10:00"}]`,
+		"must differ":           `events: [{date: 2026-01-01, title: x, start: "10:00", end: "10:00"}]`,
 		"unknown venue":         `events: [{date: 2026-01-01, title: x, venue: nope}]`,
 		"duplicate anchor":      `events: [{date: 2026-01-01, title: x}, {date: 2026-01-01, title: X}]`,
 		"must be http(s)":       `events: [{date: 2026-01-01, title: x, flyer: "javascript:alert(1)"}]`,
@@ -180,5 +181,20 @@ func TestInvalidData(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: error = %v, want it to mention %q", body, err, want)
 		}
+	}
+}
+
+func TestEventPastMidnight(t *testing.T) {
+	cal, err := load(t, `events: [{date: 2026-03-28, start: "22:00", end: "04:00", title: Night}]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := cal.Events[0]
+	// Clocks jump forward in that night, so the end is in summer time.
+	if got, want := e.EndAt.Format(time.RFC3339), "2026-03-29T04:00:00+02:00"; got != want {
+		t.Errorf("end = %s, want %s", got, want)
+	}
+	if e.IsPast(time.Date(2026, 3, 29, 1, 59, 0, 0, time.UTC)) || !e.IsPast(time.Date(2026, 3, 29, 2, 0, 0, 0, time.UTC)) {
+		t.Error("the event must be past exactly from 04:00 local time")
 	}
 }

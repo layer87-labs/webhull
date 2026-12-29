@@ -212,3 +212,106 @@ func TestFeatureMistakesFailStartup(t *testing.T) {
 		}
 	}
 }
+
+// englishConfig is featureConfig with German as default and an English page.
+func englishConfig(t *testing.T, hoursDoc string) *config.SiteConfig {
+	t.Helper()
+	cfg := featureConfig(t, featureBody)
+	cfg.I18n.Languages = []string{"de", "en"}
+	en := "---\nid: home\nslug: events\ntemplate: default\ntitle: Events\n---\n<!-- section[block]: All -->\n<!-- events: list -->\n<!-- hours: block -->\n"
+	write := func(path, content string) {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(cfg.ContentDir, "en", "page.html"), en)
+	if hoursDoc != "" {
+		write(cfg.OpeningHours.File, hoursDoc)
+	}
+	return cfg
+}
+
+func TestEnglishPage(t *testing.T) {
+	doc := strings.Replace(featureHours, `"sun","open":false,"intervals":[]}]}`,
+		`"sun","open":false,"intervals":[]}],"closings":[{"from":"2026-05-18","to":"2026-05-19","reason":"Stocktaking"}],`+
+			`"holidays":[{"date":"2026-05-14","name":"Ascension","open":false,"intervals":[]},`+
+			`{"date":"2026-05-18","name":"Hidden","open":false,"intervals":[]}]}`, 1)
+	srv, err := New(englishConfig(t, doc), zap.NewNop())
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.now = func() time.Time { return time.Date(2026, 5, 10, 10, 0, 0, 0, time.UTC) }
+	body := get(t, srv, "/events").Body.String()
+	for _, want := range []string{
+		`Closed · opens tomorrow at 08:00`,
+		`<h2>Upcoming events</h2>`,
+		`<h2>Past events</h2>`,
+		`<time datetime="2026-06-01T18:00:00+02:00">Monday, 1 June 2026, 18:00</time>`,
+		`<a href="/calendar/2026-06-01-new-talk.ics?lang=en">Add to calendar</a>`,
+		`<a href="/events.ics?lang=en">All events as calendar (iCal)</a>`,
+		`<caption>Opening hours</caption>`,
+		`(today)`,
+		`<h3>Closures</h3>`,
+		`<h3>Public holidays</h3>`,
+		`<time datetime="2026-05-14">14 May 2026</time>: Ascension`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("body misses %s", want)
+		}
+	}
+	// A holiday inside a closing period is covered by the closing.
+	if strings.Contains(body, "Hidden") {
+		t.Error("holiday inside a closing must not be listed")
+	}
+	ics := get(t, srv, "/calendar/2026-06-01-new-talk.ics?lang=en").Body.String()
+	if want := "URL:https://example.com/events#2026-06-01-new-talk\r\n"; !strings.Contains(ics, want) {
+		t.Errorf("English calendar file misses %q:\n%s", want, ics)
+	}
+	ics = get(t, srv, "/calendar/2026-06-01-new-talk.ics").Body.String()
+	if want := "URL:https://example.com/termine#2026-06-01-new-talk\r\n"; !strings.Contains(ics, want) {
+		t.Errorf("default calendar file misses %q:\n%s", want, ics)
+	}
+}
+
+func TestClosingTimeWording(t *testing.T) {
+	week := strings.Replace(featureHours, `"from":"08:00","to":"17:00"`, `"from":"08:00","to":"24:00"`, 1)
+	overnight := strings.Replace(week, `{"day":"tue","open":false,"intervals":[]}`,
+		`{"day":"tue","open":true,"intervals":[{"from":"00:00","to":"02:00"}]}`, 1)
+	for doc, want := range map[string]string{
+		week:      "Open now · closes at 24:00",
+		overnight: "Open now · closes tomorrow at 02:00",
+	} {
+		srv, err := New(englishConfig(t, doc), zap.NewNop())
+		if err != nil {
+			t.Fatal(err)
+		}
+		srv.now = func() time.Time { return time.Date(2026, 5, 4, 10, 0, 0, 0, time.UTC) }
+		if body := get(t, srv, "/events").Body.String(); !strings.Contains(body, want) {
+			t.Errorf("page misses %q", want)
+		}
+	}
+}
+
+func TestCalendarRoutesAreReserved(t *testing.T) {
+	for _, from := range []string{"/events.ics", "/calendar/2026-06-01-new-talk.ics", "/calendar/old"} {
+		cfg := featureConfig(t, featureBody)
+		cfg.Redirects = []config.RedirectConfig{{From: from, To: "/termine"}}
+		if _, err := New(cfg, zap.NewNop()); err == nil || !strings.Contains(err.Error(), "reserved for the calendar files") {
+			t.Errorf("redirect from %s: error = %v", from, err)
+		}
+	}
+	cfg := featureConfig(t, strings.Replace(featureBody, "slug: termine", "slug: calendar", 1))
+	cfg.Redirects = []config.RedirectConfig{{From: "/kalender", To: "/calendar"}}
+	srv, err := New(cfg, zap.NewNop())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/calendar", "/calendar/2026-06-01-new-talk.ics"} {
+		if code := get(t, srv, path).Code; code != http.StatusOK {
+			t.Errorf("%s: status %d", path, code)
+		}
+	}
+}

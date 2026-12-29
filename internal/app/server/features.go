@@ -43,10 +43,8 @@ func (s *Server) initFeatures() error {
 				}
 			}
 		}
-		for _, slug := range s.Pages.Slugs() {
-			if slug == "events.ics" || slug == "calendar" || strings.HasPrefix(slug, "calendar/") {
-				return fmt.Errorf("page slug %q collides with the calendar routes of the events feature", slug)
-			}
+		if err := s.checkCalendarRoutes(); err != nil {
+			return err
 		}
 		if p := s.cfg.PathGate.PathPrefix; p == "/events.ics" || p == "/calendar" || strings.HasPrefix(p, "/calendar/") {
 			return fmt.Errorf("pathGate.pathPrefix %q collides with the calendar routes of the events feature", p)
@@ -65,6 +63,27 @@ func (s *Server) initFeatures() error {
 	}
 
 	return s.checkMarkers()
+}
+
+// checkCalendarRoutes rejects pages and redirects that claim a calendar
+// route, which the router would otherwise answer with a panic. "/calendar"
+// itself stays free for a page.
+func (s *Server) checkCalendarRoutes() error {
+	routes := map[string]bool{"events.ics": true}
+	for _, e := range s.Events.Events {
+		routes["calendar/"+e.Anchor+".ics"] = true
+	}
+	for _, slug := range s.Pages.Slugs() {
+		if routes[slug] {
+			return fmt.Errorf("page slug %q collides with a calendar route of the events feature", slug)
+		}
+	}
+	for _, r := range s.Redirects.Rules() {
+		if r.From == "/events.ics" || strings.HasPrefix(r.From, "/events.ics/") || strings.HasPrefix(r.From, "/calendar/") {
+			return fmt.Errorf("redirects: from %q is reserved for the calendar files of the events feature", r.From)
+		}
+	}
+	return nil
 }
 
 // pageTexts returns every raw HTML string of a page that may carry markers.

@@ -256,23 +256,34 @@ func (s *Schedule) At(now time.Time) Status {
 				st.Until = start
 				return st
 			}
-			st.Open, st.Until = true, end
-			// Join intervals that continue over midnight.
-			min := iv.toMin
-			for j := i + 1; min == 24*60; j++ {
-				if j > lookAhead {
-					st.Until = time.Time{}
-					return st
-				}
-				next := s.intervalsOn(day(j))
-				if len(next) == 0 || next[0].fromMin != 0 {
-					break
-				}
-				min = next[0].toMin
-				st.Until = instant(j, min)
-			}
+			st.Open, st.Until = true, s.openUntil(day, instant, i, iv.toMin)
 			return st
 		}
 	}
 	return st
+}
+
+// openUntil follows touching intervals, on the same day and over midnight,
+// from an opening that ends at minute end of day i. It returns the zero time
+// when the business does not close within the look-ahead.
+func (s *Schedule) openUntil(day func(int) time.Time, instant func(int, int) time.Time, i, end int) time.Time {
+	for j := i; j <= lookAhead; j++ {
+		if j > i {
+			end = 0
+		}
+		// Intervals are sorted and do not overlap.
+		for _, iv := range s.intervalsOn(day(j)) {
+			if iv.fromMin == end {
+				end = iv.toMin
+			}
+		}
+		if end == 0 {
+			// Nothing continues from midnight: closed at the end of day j-1.
+			return instant(j, 0)
+		}
+		if end != 24*60 {
+			return instant(j, end)
+		}
+	}
+	return time.Time{}
 }
