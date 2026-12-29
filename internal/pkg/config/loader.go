@@ -52,10 +52,11 @@ func Load(configPath string, pagesPath string) (*SiteConfig, error) {
 	// next to the pages file (or config file in monolithic mode). This covers the
 	// common case — COPY site/static/ site/static/ in a Containerfile — with zero
 	// config required from the operator.
+	autoStatic := ""
 	if cfg.Server.StaticDir == "" {
 		candidate := filepath.Join(contentDir, "static")
 		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
-			cfg.Server.StaticDir = candidate // already absolute — skip Join below
+			autoStatic = candidate // already joined with contentDir
 		}
 	}
 
@@ -64,6 +65,9 @@ func Load(configPath string, pagesPath string) (*SiteConfig, error) {
 	// systems or produce double-segments like /app/site/app/site/static).
 	cfg.ContentDir = resolveRelPath(contentDir, cfg.ContentDir)
 	cfg.Server.StaticDir = resolveRelPath(contentDir, cfg.Server.StaticDir)
+	if autoStatic != "" {
+		cfg.Server.StaticDir = autoStatic
+	}
 	cfg.PathGate.ContentDir = resolveRelPath(contentDir, cfg.PathGate.ContentDir)
 	cfg.PluginsDir = resolveRelPath(contentDir, cfg.PluginsDir)
 
