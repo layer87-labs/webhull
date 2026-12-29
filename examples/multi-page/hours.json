@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "timeZone": "Europe/Berlin",
+  "weekly": [
+    {"day": "mon", "open": true, "intervals": [{"from": "09:00", "to": "12:00"}, {"from": "13:00", "to": "17:00"}]},
+    {"day": "tue", "open": true, "intervals": [{"from": "09:00", "to": "17:00"}]},
+    {"day": "wed", "open": true, "intervals": [{"from": "09:00", "to": "17:00"}]},
+    {"day": "thu", "open": true, "intervals": [{"from": "09:00", "to": "19:00"}]},
+    {"day": "fri", "open": true, "intervals": [{"from": "09:00", "to": "15:00"}]},
+    {"day": "sat", "open": false, "intervals": []},
+    {"day": "sun", "open": false, "intervals": []}
+  ],
+  "closings": [{"from": "2027-12-24", "to": "2028-01-02", "reason": "Winter break"}],
+  "holidays": [{"date": "2027-05-06", "name": "Ascension Day", "open": false, "intervals": []}]
+}

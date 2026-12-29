@@ -1,0 +1,45 @@
+# Venues are reusable; every field an event sets itself wins over the venue.
+venues:
+  library:
+    name: "City Library"
+    street: "1 Market Square"
+    postalCode: "12345"
+    city: "Exampletown"
+    country: "DE"
+    website: "https://example.com/library"
+    organiser: "Adult Education Centre"
+    registration:
+      text: { en: "Registration is handled by the library.", de: "Die Anmeldung läuft über die Bibliothek." }
+      phones: ["+49 123 456789"]
+      email: "registration@example.com"
+
+events:
+  - date: 2027-03-04
+    start: "18:00"
+    end: "19:30"
+    short: api-design
+    title: { en: "Designing APIs that last", de: "APIs, die lange halten" }
+    description:
+      en: "An evening talk about versioning and compatibility."
+      de: "Ein Abendvortrag über Versionierung und Kompatibilität."
+    format: { en: "Talk", de: "Vortrag" }
+    free: true
+    seats: 40
+    venue: library
+    performer: "Alex Example"
+
+  - date: 2027-05-20
+    start: "09:00"
+    end: "17:00"
+    title: { en: "Architecture review workshop", de: "Workshop Architektur-Review" }
+    format: "Workshop"
+    venue: library
+    registration:
+      booking: workshop
+      url: "https://example.com/register"
+    flyer: "/static/flyer/workshop.pdf"
+
+  - date: 2025-11-12
+    start: "18:00"
+    title: { en: "Observability basics", de: "Grundlagen der Observability" }
+    venue: library

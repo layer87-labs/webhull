@@ -90,6 +90,15 @@ templ Layout(data *PageData) {
 		if data.RenderConsentBanner() {
 			@ConsentBanner(data.ConsentConfig, data.LangCode(), data.ConsentDecided())
 		}
+		if data.Scripts != nil {
+			for _, s := range data.Scripts() {
+				if s.Module {
+					<script type="module" src={ s.URL }></script>
+				} else {
+					<script defer src={ s.URL }></script>
+				}
+			}
+		}
 		<script defer src={ data.AssetPath("/static/js/menu.js") }></script>
 		if data.Page != nil && (data.Page.Template == "contact" || data.Page.Template == "single") {
 			<script defer src={ data.AssetPath("/static/js/contact.js") }></script>

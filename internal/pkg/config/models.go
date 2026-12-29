@@ -34,6 +34,12 @@ type SiteConfig struct {
 	// Part of the site structure (pages.yaml), never operational config.
 	Redirects []RedirectConfig `yaml:"redirects,omitempty"`
 
+	// Events, opening hours and booking are optional native features of the
+	// site structure (pages.yaml).
+	Events       EventsConfig       `yaml:"events,omitempty"`
+	OpeningHours OpeningHoursConfig `yaml:"openingHours,omitempty"`
+	Booking      BookingConfig      `yaml:"booking,omitempty"`
+
 	// Contact form
 	Contact ContactConfig `yaml:"contact"`
 
@@ -108,6 +114,9 @@ type SiteIdentity struct {
 	FaviconPath        string `yaml:"faviconPath"`
 	CopyrightStartYear int    `yaml:"copyrightStartYear"`
 	ShowLangFlags      bool   `yaml:"showLangFlags"`
+	// TimeZone is the IANA time zone of the business, e.g. "Europe/Berlin".
+	// Required when events are enabled.
+	TimeZone string `yaml:"timeZone,omitempty"`
 }
 
 // I18nConfig defines available languages and defaults.
@@ -164,6 +173,9 @@ type UIStringsConfig struct {
 	// ContactForm holds optional per-language overrides for contact form labels and messages.
 	// Any field left empty falls back to the built-in DE/EN defaults.
 	ContactForm ContactFormConfig `yaml:"contactForm,omitempty"`
+	Events      EventsUI          `yaml:"events,omitempty"`
+	Hours       HoursUI           `yaml:"hours,omitempty"`
+	Booking     BookingUI         `yaml:"booking,omitempty"`
 }
 
 // ContactFormConfig holds optional localised overrides for the contact form UI.

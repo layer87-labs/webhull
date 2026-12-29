@@ -52,10 +52,11 @@ func Load(configPath string, pagesPath string) (*SiteConfig, error) {
 	// next to the pages file (or config file in monolithic mode). This covers the
 	// common case — COPY site/static/ site/static/ in a Containerfile — with zero
 	// config required from the operator.
+	autoStatic := ""
 	if cfg.Server.StaticDir == "" {
 		candidate := filepath.Join(contentDir, "static")
 		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
-			cfg.Server.StaticDir = candidate // already absolute — skip Join below
+			autoStatic = candidate // already joined with contentDir
 		}
 	}
 
@@ -64,8 +65,13 @@ func Load(configPath string, pagesPath string) (*SiteConfig, error) {
 	// systems or produce double-segments like /app/site/app/site/static).
 	cfg.ContentDir = resolveRelPath(contentDir, cfg.ContentDir)
 	cfg.Server.StaticDir = resolveRelPath(contentDir, cfg.Server.StaticDir)
+	if autoStatic != "" {
+		cfg.Server.StaticDir = autoStatic
+	}
 	cfg.PathGate.ContentDir = resolveRelPath(contentDir, cfg.PathGate.ContentDir)
 	cfg.PluginsDir = resolveRelPath(contentDir, cfg.PluginsDir)
+	cfg.Events.File = resolveRelPath(contentDir, cfg.Events.File)
+	cfg.OpeningHours.File = resolveRelPath(contentDir, cfg.OpeningHours.File)
 
 	// Resolve mail template body files.
 	// In split-config mode (pagesPath != ""), templates are typically bundled
@@ -290,6 +296,29 @@ func mergePages(cfg *SiteConfig, data []byte) error {
 		cfg.Site.CopyrightStartYear = overlay.Site.CopyrightStartYear
 	}
 	cfg.Site.ShowLangFlags = overlay.Site.ShowLangFlags
+	if overlay.Site.TimeZone != "" {
+		cfg.Site.TimeZone = overlay.Site.TimeZone
+	}
+
+	// Native features are site structure: the pages file owns them.
+	if overlay.Events.File != "" {
+		cfg.Events = overlay.Events
+	}
+	if overlay.OpeningHours.File != "" {
+		cfg.OpeningHours = overlay.OpeningHours
+	}
+	if len(overlay.Booking.Offers) > 0 {
+		cfg.Booking.Offers = overlay.Booking.Offers
+	}
+	if len(overlay.Booking.FrameOrigins) > 0 {
+		cfg.Booking.FrameOrigins = overlay.Booking.FrameOrigins
+	}
+	if len(overlay.Booking.ScriptOrigins) > 0 {
+		cfg.Booking.ScriptOrigins = overlay.Booking.ScriptOrigins
+	}
+	if len(overlay.Booking.ConnectOrigins) > 0 {
+		cfg.Booking.ConnectOrigins = overlay.Booking.ConnectOrigins
+	}
 
 	// I18n
 	if overlay.I18n.DefaultLanguage != "" {
@@ -518,6 +547,23 @@ func validate(cfg *SiteConfig) error {
 				}
 				slugs[slug] = page.ID
 			}
+		}
+	}
+
+	if err := validateBooking(cfg.Booking); err != nil {
+		return err
+	}
+	if cfg.Events.File != "" {
+		if cfg.Events.Page == "" {
+			return fmt.Errorf("events.page is required when events.file is set")
+		}
+		if cfg.Site.TimeZone == "" {
+			return fmt.Errorf("site.timeZone is required when events.file is set")
+		}
+	}
+	if cfg.Site.TimeZone != "" {
+		if _, err := time.LoadLocation(cfg.Site.TimeZone); err != nil {
+			return fmt.Errorf("site.timeZone: %w", err)
 		}
 	}
 

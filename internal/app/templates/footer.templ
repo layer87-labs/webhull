@@ -19,6 +19,12 @@ templ Footer(data *PageData) {
 						<p>{ data.UI.FooterTagline }</p>
 					}
 				</div>
+				if data.FooterHours != "" {
+					<div class="footer-section">
+						<h3>{ data.FooterHoursTitle }</h3>
+						@templ.Raw(data.FooterHours)
+					</div>
+				}
 				// Footer navigation items come from config, rendered as link groups
 				for _, item := range data.Footer.Items {
 					<div class="footer-section">
