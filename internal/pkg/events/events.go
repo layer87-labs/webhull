@@ -189,7 +189,7 @@ func (e *Event) resolve(venues map[string]Venue, loc *time.Location, defaultLang
 		switch {
 		case e.StartAt.IsZero():
 			return fmt.Errorf("end requires a start")
-		case e.End == e.Start:
+		case e.EndAt.Equal(e.StartAt):
 			return fmt.Errorf("end must differ from start")
 		case e.EndAt.Before(e.StartAt):
 			// Past midnight: the event ends on the following day.

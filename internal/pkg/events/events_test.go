@@ -169,6 +169,7 @@ func TestInvalidData(t *testing.T) {
 		"must be HH:MM":         `events: [{date: 2026-01-01, title: x, start: "25:00"}]`,
 		"end requires a start":  `events: [{date: 2026-01-01, title: x, end: "10:00"}]`,
 		"must differ":           `events: [{date: 2026-01-01, title: x, start: "10:00", end: "10:00"}]`,
+		"end must differ":         `events: [{date: 2026-01-01, title: x, start: "9:00", end: "09:00"}]`,
 		"unknown venue":         `events: [{date: 2026-01-01, title: x, venue: nope}]`,
 		"duplicate anchor":      `events: [{date: 2026-01-01, title: x}, {date: 2026-01-01, title: X}]`,
 		"must be http(s)":       `events: [{date: 2026-01-01, title: x, flyer: "javascript:alert(1)"}]`,

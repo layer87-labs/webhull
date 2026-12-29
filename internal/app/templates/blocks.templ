@@ -193,7 +193,13 @@ templ ranges(r *BlockRenderer, list []hours.Interval) {
 			if i > 0 {
 				{ ", " }
 			}
-			<time datetime={ iv.From }>{ iv.From }</time>–<time datetime={ iv.To }>{ iv.To }</time>
+			<time datetime={ iv.From }>{ iv.From }</time>–
+			if iv.To == "24:00" {
+				// "24:00" is not a valid HTML time value.
+				{ iv.To }
+			} else {
+				<time datetime={ iv.To }>{ iv.To }</time>
+			}
 		}
 	}
 }
